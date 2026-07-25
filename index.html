@@ -26,6 +26,7 @@
   --sky:#57B6FF; --lilac:#A78BFA; --good:#2FBF7B; --warn:#E8A03C;
   --shadow:#3D2C23; --sh-op:.16;
   --cell:#F6EADA;
+  --rim:#3D2C23;
 }
 @media (prefers-color-scheme: dark){
   :root{
@@ -35,6 +36,7 @@
     --sky:#6FC1FF; --lilac:#B9A2FF; --good:#43D993; --warn:#F0B45C;
     --shadow:#000000; --sh-op:.45;
     --cell:#2A1F15;
+    --rim:#8A7259;
   }
 }
 :root[data-theme="light"]{
@@ -44,6 +46,7 @@
   --sky:#57B6FF; --lilac:#A78BFA; --good:#2FBF7B; --warn:#E8A03C;
   --shadow:#3D2C23; --sh-op:.16;
   --cell:#F6EADA;
+  --rim:#3D2C23;
 }
 :root[data-theme="dark"]{
   --bg:#241A12; --bg-deep:#1C140D; --card:#33261B; --card2:#3C2D20;
@@ -52,6 +55,7 @@
   --sky:#6FC1FF; --lilac:#B9A2FF; --good:#43D993; --warn:#F0B45C;
   --shadow:#000000; --sh-op:.45;
   --cell:#2A1F15;
+  --rim:#8A7259;
 }
 /* ============ БАЗА ============ */
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
@@ -118,7 +122,7 @@ h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.01em;}
 .pill.banana{background:var(--banana);}
 .pill.mint{background:var(--mint);color:#fff;}
 .pill.coral{background:var(--coral);color:#fff;}
-.pill.lilac{background:var(--lilac);color:#fff;}
+.pill.lilac{background:var(--lilac);color:var(--line);}
 .muted{color:var(--ink2);}
 .row{display:flex;align-items:center;gap:10px;}
 .spread{display:flex;align-items:center;justify-content:space-between;gap:10px;}
@@ -364,10 +368,27 @@ hr.dash{border:none;border-top:2px dashed var(--line-soft);margin:12px 0;}
 .quest .pbar{margin-top:6px;}
 .quest .qsub{font-size:11px;font-weight:800;color:var(--ink2);margin-top:4px;font-variant-numeric:tabular-nums;}
 /* ============ ДАШБОРД / ЧИПСЫ УПРАЖНЕНИЙ ============ */
-.exchips{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.exchips{
+  display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+  scroll-snap-type:x proximity;scroll-padding-inline:14px;
+  /* подсказка, что ряд прокручивается: правый край мягко тает */
+  -webkit-mask-image:linear-gradient(90deg,#000 0 calc(100% - 26px),transparent 100%);
+          mask-image:linear-gradient(90deg,#000 0 calc(100% - 26px),transparent 100%);
+}
 .exchips::-webkit-scrollbar{display:none;}
-.exchip{flex:0 0 auto;border:2.5px solid var(--line);border-radius:999px;background:var(--card2);font-weight:800;font-size:13px;padding:7px 13px;cursor:pointer;white-space:nowrap;color:var(--ink);}
-.exchip.on{background:var(--lilac);color:#fff;box-shadow:0 3px 0 var(--line);}
+.exchip{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;line-height:1;min-height:38px;
+  border:2.5px solid var(--line);border-radius:999px;background:var(--card2);
+  font-weight:800;font-size:13px;padding:7px 13px;cursor:pointer;white-space:nowrap;color:var(--ink);
+  box-shadow:0 3px 0 var(--line);scroll-snap-align:start;
+  transition:transform .06s ease, box-shadow .06s ease;
+}
+.exchip svg{width:18px;height:18px;flex:0 0 auto;}
+.exchip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line);}
+.exchip:focus-visible{outline:3px solid var(--coral);outline-offset:2px;}
+/* тёмный текст на лиловом: белый давал контраст 2.2:1 — нечитаемо на солнце */
+.exchip.on{background:var(--lilac);color:var(--line);box-shadow:0 3px 0 var(--line);}
 .exlist{display:flex;flex-direction:column;gap:8px;max-height:44dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:4px;}
 .exrow{display:flex;align-items:center;gap:10px;border:2.5px solid var(--line);border-radius:14px;background:var(--card2);padding:9px 12px;cursor:pointer;min-height:52px;}
 .exrow.added{background:color-mix(in srgb,var(--mint) 18%,var(--card2));}
@@ -375,8 +396,49 @@ hr.dash{border:none;border-top:2px dashed var(--line-soft);margin:12px 0;}
 .exrow .exinfo b{font-weight:800;display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .exrow .exinfo span{display:block;font-size:12px;font-weight:700;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .exrow .exinfo span.lasthint{color:var(--good);}
+.exrow .exinfo span.nexthint{color:var(--lilac);font-weight:800;}
 .exrow .exadd{width:32px;height:32px;flex:0 0 32px;border-radius:10px;border:2.5px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;}
 .exrow.added .exadd{background:var(--mint);color:#fff;border-color:var(--line);}
+/* ============ ТАЙМЕР ОТДЫХА ============ */
+#resttimer{position:fixed;left:0;right:0;bottom:0;z-index:62;display:none;justify-content:center;pointer-events:none;}
+#resttimer.on{display:flex;animation:rtin .25s cubic-bezier(.34,1.4,.64,1);}
+@keyframes rtin{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+#resttimer .rt{
+  pointer-events:auto;width:100%;max-width:456px;margin:0 12px calc(12px + env(safe-area-inset-bottom));
+  background:var(--card);border:3px solid var(--line);border-radius:22px;
+  box-shadow:0 5px 0 rgba(61,44,35,var(--sh-op));padding:12px 14px;
+}
+:root[data-theme="dark"] #resttimer .rt,body #resttimer .rt{box-shadow:0 5px 0 rgba(0,0,0,var(--sh-op));}
+.rttop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;}
+.rttop b{font-size:15px;font-weight:800;}
+.rtval{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+.rtbar{height:14px;border:2.5px solid var(--line);border-radius:99px;background:var(--card2);overflow:hidden;}
+.rtbar i{display:block;height:100%;background:var(--sky);border-radius:99px;transition:width .95s linear;}
+#resttimer.done .rtbar i{background:var(--mint);}
+#resttimer.done .rtval{color:var(--mint);}
+#resttimer.done .rt{animation:pop .4s cubic-bezier(.34,1.8,.64,1);}
+/* ============ ПРОГРАММА: ДНИ НЕДЕЛИ ============ */
+.dayrow{display:flex;gap:6px;}
+.daychip{
+  flex:1;min-width:0;border:2.5px solid var(--line);border-radius:13px;background:var(--card2);
+  font-weight:800;font-size:13px;padding:10px 0;cursor:pointer;color:var(--ink);min-height:44px;
+}
+.daychip.on{background:var(--sky);color:#fff;box-shadow:0 3px 0 var(--line);}
+/* ============ СОВЕТЫ ТРЕНЕРА ============ */
+.coachrow{
+  display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+  border:2.5px solid var(--line);border-radius:14px;
+  background:color-mix(in srgb,var(--lilac) 16%,var(--card2));
+  padding:9px 12px;margin-top:8px;font-weight:700;
+}
+.coachrow .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.coachrow .cv{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px;}
+.coachrow .cv b{color:var(--lilac);font-weight:800;}
+/* ============ СОХРАННОСТЬ ДАННЫХ ============ */
+.safelist{display:flex;flex-direction:column;gap:2px;}
+.saferow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:7px 0;border-bottom:2px dashed var(--line-soft);font-weight:700;font-size:14px;}
+.saferow:last-child{border-bottom:none;}
+.saferow b{font-weight:800;white-space:nowrap;}
 .legend{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;font-weight:700;color:var(--ink2);}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid var(--line);}
 /* ============ ИТОГИ ТРЕНИ ============ */
@@ -391,7 +453,11 @@ hr.dash{border:none;border-top:2px dashed var(--line-soft);margin:12px 0;}
 .xpline b{color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .prbadge{border:2.5px solid var(--line);border-radius:14px;background:var(--banana);padding:9px 12px;font-weight:800;font-size:14px;margin-top:9px;}
 .prbadge:nth-child(2n){transform:rotate(-.5deg);}
-.lvlup{background:var(--lilac);color:#fff;border:3px solid var(--line);border-radius:16px;padding:13px;text-align:center;font-weight:800;font-size:18px;margin-bottom:14px;box-shadow:0 4px 0 var(--line);animation:pop .4s cubic-bezier(.34,1.8,.64,1);}
+.lvlup{background:var(--lilac);color:var(--line);border:3px solid var(--line);border-radius:16px;padding:13px;text-align:center;font-weight:800;font-size:18px;margin-bottom:14px;box-shadow:0 4px 0 var(--line);animation:pop .4s cubic-bezier(.34,1.8,.64,1);}
+/* в тёмной теме фирменная обводка сливалась с фоном — красим её отдельной переменной */
+.card,.wg,.stat,.pr,.ach,.tpl,.histitem,.hedit,.exdraft,.exrow,.quest,.exchip,
+.daychip,.dcell,.setchip,.hchip,.pill,.iconbtn,.btn,.seg,.pbar,.execbar,.rtbar,
+.exrow .exadd,#resttimer .rt,#sheet,#tabbar .wrap{border-color:var(--rim);}
 @media (prefers-reduced-motion: reduce){
   *{animation:none !important;transition:none !important;}
 }
@@ -413,6 +479,14 @@ hr.dash{border:none;border-top:2px dashed var(--line-soft);margin:12px 0;}
 </div></nav>
 
 <div id="exec"><div class="inner"></div></div>
+<div id="resttimer"><div class="rt">
+  <div class="rttop"><b>⏱ Отдых</b><span class="rtval" id="rt-val">0:00</span></div>
+  <div class="rtbar"><i id="rt-bar"></i></div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn ghost small" style="flex:1" data-act="rest-plus">+30 сек</button>
+    <button class="btn mint small" style="flex:1" data-act="rest-skip">Готов 💪</button>
+  </div>
+</div></div>
 <div id="summary"><div class="inner"></div></div>
 <div id="overlay"><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="onb"><div class="inner"></div></div>
@@ -496,6 +570,36 @@ var DEFAULT_TEMPLATES = [
     {n:'Спина и поясница', sets:1, reps:7, w:0, unit:'мин'},
     {n:'Ноги и тазобедренные', sets:1, reps:8, w:0, unit:'мин'}]}
 ];
+/* иконки групп мышц — единое перо с таб-баром: 24×24, currentColor, stroke 2.4 */
+var EX_ICONS = {
+  chest: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 9.4q1.4-2.8 4-2.8 2.4 0 3.6 2.6 1.2-2.6 3.6-2.6 2.6 0 4 2.8v3.8a4.4 4.4 0 0 1-4.4 4.4H8.8a4.4 4.4 0 0 1-4.4-4.4Z"/><path d="M12 9.4v8.2"/></g>',
+  back: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 6.2h11.2q2.1 0 2.1 2.1 0 2.9-3.1 6.2-1.2 1.3-1.4 3.2-.1 1.3-1.5 1.3h-3.4q-1.4 0-1.5-1.3-.2-1.9-1.4-3.2-3.1-3.3-3.1-6.2 0-2.1 2.1-2.1Z"/><path d="M12 8.2v6.6"/></g>',
+  legs: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.3Q4.5 5.2 6.6 5.2h10.8q2.1 0 2.1 2.1L19 17.4q-.1 1.5-1.6 1.5h-1.3q-1.4 0-1.5-1.5l-.5-5.6q-.3-1.7-2.1-1.7t-2.1 1.7l-.5 5.6q-.1 1.5-1.5 1.5H6.6q-1.5 0-1.6-1.5Z"/></g>',
+  shoulders: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.5"/><path d="M12 9.7v9.5"/><path d="M6.8 19.2v-4.6q0-2.9 5.2-3.4M17.2 19.2v-4.6q0-2.9-5.2-3.4"/></g>',
+  arms: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.3h8.4a3.5 3.5 0 0 0 3.5-3.5V9.5"/><path d="M6.3 19.1Q7.3 11.9 13.7 13.1"/><rect x="13.3" y="4.5" width="6.2" height="4.8" rx="1.9"/></g>',
+  core: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 5.1c-1.1 3.6-1.2 7-.4 10.2.7 2.6 2.6 3.9 6 3.9s5.3-1.3 6-3.9c.8-3.2.7-6.6-.4-10.2-1.6 1-3.5 1.5-5.6 1.5s-4-.5-5.6-1.5Z"/><path d="M12 6.9v11.5"/><path d="M5.9 10.1h12.2"/><path d="M6.3 14.7h11.4"/></g>',
+  cardio: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.4C7.3 16.1 4.3 12.8 4.3 9.4 4.3 7 6.1 5.2 8.4 5.2c1.6 0 3 .9 3.6 2.3.6-1.4 2-2.3 3.6-2.3 2.3 0 4.1 1.8 4.1 4.2 0 3.4-3 6.7-7.7 10Z"/><path d="M3.7 12.8h4.7l1.5-2.8 2.5 4.8 1.2-2h6.6"/></g>',
+  stretch: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.6" cy="5.6" r="2.5"/><path d="M9.4 7.7c4 1.7 5.4 5.1 4.4 8.7m0 0L8.2 20.2m5.6-4.4 5.4 3"/></g>',
+  mine: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.8l2.25 4.56 5.03.73-3.64 3.55.86 5.01L12 16.28l-4.5 2.37.86-5.01L4.72 10.1l5.03-.73Z"/></g>'
+};
+function exIcon(key){
+  var p = EX_ICONS[key];
+  if (!p) return '';
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+}
+
+/* готовые программы: раскладывают шаблоны по календарю на несколько недель вперёд */
+var PROGRAMS = [
+  {id:'pr_full3',  emoji:'⚡', name:'Фулбоди 3×',     desc:'Всё тело три раза в неделю — лучший старт',
+   days:3, seq:['t_full','t_full','t_full']},
+  {id:'pr_split3', emoji:'💪', name:'Классика 3 дня', desc:'Грудь · Спина · Ноги',
+   days:3, seq:['t_chest','t_back','t_legs']},
+  {id:'pr_ul4',    emoji:'🔀', name:'Верх / Низ 4×',  desc:'Два верха и два низа за неделю',
+   days:4, seq:['t_chest','t_legs','t_back','t_full']},
+  {id:'pr_mix3',   emoji:'🏃', name:'Сила + кардио',  desc:'Две силовые и одно кардио',
+   days:3, seq:['t_full','t_cardio','t_legs']}
+];
+var PROG_DEFAULT_DAYS = {2:[0,3], 3:[0,2,4], 4:[0,1,3,4], 5:[0,1,2,3,4]};
 /* каталог упражнений по группам мышц (значения — стартовые «с нуля», если нет истории) */
 var EX_LIBRARY = [
   {key:'chest', emoji:'💪', name:'Грудь', ex:[
@@ -609,13 +713,13 @@ var memoryOnly = false;
 var S = null;
 var UI = {
   tab:'today', weekOffset:0, selDate:todayKey(), habitsView:'week',
-  draft:null, execDate:null, obStep:0, obGoal:null, progEx:null, pickGroup:'chest'
+  draft:null, execDate:null, obStep:0, obGoal:null, progEx:null, pickGroup:'chest', progSel:null
 };
 
 function freshState(){
   return {
     schemaVersion:1,
-    profile:{name:'', goal:'tone', startWeight:null, onboarded:false},
+    profile:{name:'', goal:'tone', startWeight:null, onboarded:false, restSec:90, autoProgress:true},
     xp:0,
     habits: JSON.parse(JSON.stringify(DEFAULT_HABITS)),
     habitLog:{},      /* {date:[habitId]} */
@@ -627,28 +731,128 @@ function freshState(){
     weights:[],       /* [{d,kg}] */
     measures:[],      /* [{d,chest,waist,bicep,hip}] */
     ach:{},           /* {achId: date} */
-    questAwarded:{}   /* {weekKey: {questId:true}} — XP за квест уже начислен */
+    questAwarded:{},  /* {weekKey: {questId:true}} — XP за квест уже начислен */
+    program:null      /* {id, days:[0..6], weeks, at} — активная программа */
   };
 }
 function loadState(){
+  var raw = null;
+  try{ raw = localStorage.getItem(KEY); }
+  catch(e){ memoryOnly = true; return null; }   /* хранилище недоступно — это авария */
   try{
-    var raw = localStorage.getItem(KEY);
     if (raw){
-      var s = JSON.parse(raw);
+      var s = JSON.parse(raw);                   /* а вот битое содержимое — не авария */
       if (s && s.schemaVersion === 1){
         /* мягкая миграция: добавляем поля, появившиеся в новых версиях, не трогая данные */
         var f = freshState();
         for (var mk in f){ if (!(mk in s)) s[mk] = f[mk]; }
+        for (var pk in f.profile){ if (s.profile && !(pk in s.profile)) s.profile[pk] = f.profile[pk]; }
         return s;
       }
     }
-  }catch(e){ memoryOnly = true; }
+  }catch(e){ /* повреждённый JSON — пусть решает bootRestore, данные могут быть в копии */ }
   return null;
 }
+/* ================================================================
+   НАДЁЖНОЕ ХРАНИЛИЩЕ
+   Три слоя: localStorage (быстрый) + IndexedDB (живучий) + автобэкапы.
+   Safari умеет очищать данные сайта после ~7 дней простоя — зеркало в
+   IndexedDB и снимки позволяют восстановиться, а persist() просит
+   браузер вообще не удалять данные.
+   ================================================================ */
+var IDB_NAME = 'trenya-db', IDB_STORE = 'kv', MAX_SNAPS = 12;
+var idbPromise = null, idbHandle = null;
+var storagePersistent = false, lastSaveAt = 0, snapCount = 0, idbOK = false;
+var saveTimer = null, pendingJson = null;
+
+function idbOpen(){
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise(function(res){
+    try{
+      if (!window.indexedDB) return res(null);
+      var rq = indexedDB.open(IDB_NAME, 1);
+      rq.onupgradeneeded = function(){
+        var db = rq.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      var t = setTimeout(function(){          /* не ждём вечно, но и не «залипаем» на неудаче */
+        if (!idbHandle){ idbPromise = null; res(null); }
+      }, 4000);
+      rq.onsuccess = function(){ clearTimeout(t); idbHandle = rq.result; idbOK = true; res(idbHandle); };
+      rq.onerror = function(){ clearTimeout(t); idbPromise = null; res(null); };
+      rq.onblocked = function(){ clearTimeout(t); idbPromise = null; res(null); };
+    }catch(e){ res(null); }
+  });
+  return idbPromise;
+}
+function idbPut(key, val){
+  return idbOpen().then(function(db){
+    if (!db) return false;
+    return new Promise(function(res){
+      try{
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = function(){ res(true); };
+        tx.onerror = function(){ res(false); };
+        tx.onabort = function(){ res(false); };
+      }catch(e){ res(false); }
+    });
+  });
+}
+function idbGet(key){
+  return idbOpen().then(function(db){
+    if (!db) return null;
+    return new Promise(function(res){
+      try{
+        var tx = db.transaction(IDB_STORE, 'readonly');
+        var rq = tx.objectStore(IDB_STORE).get(key);
+        rq.onsuccess = function(){ res(rq.result || null); };
+        rq.onerror = function(){ res(null); };
+      }catch(e){ res(null); }
+    });
+  });
+}
+/* снимок раз в день, храним последние MAX_SNAPS */
+function pushSnapshot(json){
+  return idbGet('snapshots').then(function(list){
+    list = Array.isArray(list) ? list : [];
+    var tk = todayKey(), last = list.length ? list[list.length-1] : null;
+    if (last && last.d === tk){ last.json = json; last.at = Date.now(); }
+    else list.push({d:tk, at:Date.now(), json:json});
+    while (list.length > MAX_SNAPS) list.shift();
+    snapCount = list.length;
+    return idbPut('snapshots', list);
+  });
+}
+function flushMirror(){
+  if (!pendingJson) return;
+  var json = pendingJson; pendingJson = null;
+  idbPut('state', {json:json, at:Date.now()});
+  pushSnapshot(json);
+}
 function save(){
-  if (memoryOnly) return;
-  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch(e){ memoryOnly = true; $('#lsbanner').classList.add('on'); }
+  var json;
+  try{ json = JSON.stringify(S); }catch(e){ return; }
+  /* localStorage может отвалиться (нет места, приватный режим) — это НЕ повод
+     отключать резервное хранилище: именно в такой момент оно и нужно.
+     Поэтому пробуем localStorage каждый раз, а зеркало пишем всегда. */
+  try{
+    localStorage.setItem(KEY, json);
+    lastSaveAt = Date.now();
+    if (memoryOnly){                     /* заработало снова — снимаем аварийный режим */
+      memoryOnly = false;
+      var ok = $('#lsbanner'); if (ok) ok.classList.remove('on');
+    }
+  }catch(e){
+    memoryOnly = true;
+    var b = $('#lsbanner'); if (b) b.classList.add('on');
+  }
+  /* зеркало в IndexedDB — с дебаунсом, чтобы не дёргать базу на каждый тап.
+     Если основное хранилище сломалось, пишем сразу, без задержки. */
+  pendingJson = json;
+  if (saveTimer) clearTimeout(saveTimer);
+  if (memoryOnly) flushMirror();
+  else saveTimer = setTimeout(flushMirror, 600);
 }
 function bootStorage(){
   try{
@@ -656,8 +860,50 @@ function bootStorage(){
     localStorage.removeItem('trenya.test');
   }catch(e){
     memoryOnly = true;
-    $('#lsbanner').classList.add('on');
+    var b = $('#lsbanner'); if (b) b.classList.add('on');
   }
+  /* просим браузер не вычищать наши данные */
+  try{
+    if (navigator.storage && navigator.storage.persisted){
+      navigator.storage.persisted().then(function(p){
+        if (p){ storagePersistent = true; return true; }
+        if (navigator.storage.persist) return navigator.storage.persist();
+        return false;
+      }).then(function(g){ storagePersistent = !!g; }).catch(function(){});
+    }
+  }catch(e){}
+  /* сбрасываем зеркало при сворачивании — данные не потеряются */
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'hidden') flushMirror();
+  });
+  window.addEventListener('pagehide', flushMirror);
+  idbGet('snapshots').then(function(l){ snapCount = Array.isArray(l) ? l.length : 0; });
+}
+/* если localStorage пуст (браузер вычистил), но в IndexedDB есть данные — поднимаем их */
+/* haveState — удалось ли поднять пригодные данные из localStorage.
+   Восстанавливаем из копии не только когда ключа нет, но и когда он битый. */
+function bootRestore(haveState){
+  if (haveState) return;
+  idbGet('state').then(function(rec){
+    if (!rec || !rec.json) return;
+    var s;
+    try{ s = JSON.parse(rec.json); }catch(e){ return; }
+    if (!s || s.schemaVersion !== 1 || !s.profile) return;
+    var f = freshState();
+    for (var k in f){ if (!(k in s)) s[k] = f[k]; }
+    S = s;
+    save();
+    renderTabbar(); renderOnb(); switchTab('today');
+    toast('🛟 Данные восстановлены из резервной копии');
+  });
+}
+function fmtAgo(ts){
+  if (!ts) return '—';
+  var s = Math.max(0, Math.round((Date.now() - ts)/1000));
+  if (s < 60) return 'только что';
+  if (s < 3600) return Math.floor(s/60) + ' мин назад';
+  if (s < 86400) return Math.floor(s/3600) + ' ч назад';
+  return Math.floor(s/86400) + ' дн назад';
 }
 
 /* ---------- геймификация ---------- */
@@ -994,6 +1240,67 @@ function confetti(){
   requestAnimationFrame(tick);
 }
 
+/* ---------- таймер отдыха между подходами ---------- */
+var restEndsAt = 0, restTotal = 0, restIv = null, audioCtx = null;
+function ensureAudio(){
+  try{
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+function beep(){
+  try{
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    var t0 = audioCtx.currentTime;
+    [0, 0.2].forEach(function(off){
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t0 + off);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.16);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + off); o.stop(t0 + off + 0.2);
+    });
+  }catch(e){}
+}
+function fmtMS(s){ return Math.floor(s/60) + ':' + pad2(s % 60); }
+function startRest(sec){
+  if (!(sec > 0)) return;
+  restTotal = sec;
+  restEndsAt = Date.now() + sec * 1000;
+  var el = $('#resttimer');
+  if (!el) return;
+  el.classList.remove('done');
+  el.classList.add('on');
+  ensureAudio(); /* создаём звук внутри жеста — тогда сигнал сработает позже */
+  if (restIv) clearInterval(restIv);
+  restIv = setInterval(tickRest, 250);
+  tickRest();
+}
+function stopRest(){
+  if (restIv){ clearInterval(restIv); restIv = null; }
+  restEndsAt = 0; restTotal = 0;
+  var el = $('#resttimer');
+  if (el){ el.classList.remove('on'); el.classList.remove('done'); }
+}
+function tickRest(){
+  var el = $('#resttimer');
+  if (!el) return;
+  var left = Math.max(0, Math.round((restEndsAt - Date.now()) / 1000));
+  var v = $('#rt-val'), b = $('#rt-bar');
+  if (v) v.textContent = left > 0 ? fmtMS(left) : 'Поехали!';
+  if (b) b.style.width = (restTotal ? Math.max(0, Math.min(100, left / restTotal * 100)) : 0) + '%';
+  if (left <= 0 && restIv){
+    clearInterval(restIv); restIv = null;
+    el.classList.add('done');
+    beep();
+    try{ if (navigator.vibrate) navigator.vibrate([120, 60, 120]); }catch(e){}
+    setTimeout(function(){ if (!restIv) stopRest(); }, 4000);
+  }
+}
+
 /* ---------- шторка ---------- */
 function openSheet(html){
   $('#sheet').innerHTML = '<div class="sheet-grip"></div>' + html;
@@ -1233,6 +1540,20 @@ function renderPlan(){
     (UI.weekOffset !== 0 ? ' · <a href="#" style="color:var(--coral)" data-act="week-today">к текущей</a>' : '') + '</div>' +
     '<div class="weekstrip">' + cells + '</div>' +
     dayCard +
+    (function(){
+      var cur = S.program ? programById(S.program.id) : null;
+      if (cur){
+        var dl = (S.program.days||[]).slice().sort(function(a,b){return a-b;}).map(function(i){ return DOWS[i]; }).join(' · ');
+        return '<div class="card tilt-l" style="background:color-mix(in srgb,var(--sky) 12%,var(--card))">' +
+          '<div class="spread"><h2 style="margin-bottom:0">' + cur.emoji + ' ' + esc(cur.name) + '</h2>' +
+          '<span class="pill sky">программа</span></div>' +
+          '<p class="muted" style="font-weight:700;font-size:13px;margin:8px 0 10px">' + esc(dl) + ' · план на ' + S.program.weeks + ' ' + plural(S.program.weeks,'неделю','недели','недель') + '</p>' +
+          '<button class="btn ghost wide small" data-act="prog-open">Изменить программу</button></div>';
+      }
+      return '<div class="card tilt-l"><h2>📅 Программа тренировок</h2>' +
+        '<p class="muted" style="font-weight:700;font-size:13px;margin:0 0 12px">Не хочешь думать каждый раз? Выбери схему — разложу трени по дням на недели вперёд.</p>' +
+        '<button class="btn sky wide" data-act="prog-open">Составить план 🗓</button></div>';
+    })() +
     '<div class="card tilt-r"><h2>📚 Мои шаблоны</h2><div id="tpl-list">' +
     S.templates.map(function(t){
       return '<div class="tpl"><span class="em">' + esc(t.emoji) + '</span>' +
@@ -1256,6 +1577,61 @@ function openAssign(date){
     '<p class="muted" style="margin:0 0 12px;font-weight:700">Выбери шаблон или собери свою</p>' +
     list +
     '<button class="btn banana wide" style="margin-top:6px" data-act="custom-new" data-date="' + date + '">🔧 Собрать свою · по группам мышц</button>'
+  );
+}
+
+/* ---------- программы тренировок ---------- */
+function programById(id){
+  for (var i=0; i<PROGRAMS.length; i++){ if (PROGRAMS[i].id === id) return PROGRAMS[i]; }
+  return null;
+}
+function tplById(id){
+  var t = null;
+  S.templates.forEach(function(x){ if (x.id === id) t = x; });
+  return t;
+}
+/* программа ссылается на стандартные шаблоны — если пользователь их удалил,
+   возвращаем шаблон обратно, иначе программа молча выродилась бы в один и тот же день */
+function restoreDefaultTemplate(id){
+  for (var i=0; i<DEFAULT_TEMPLATES.length; i++){
+    if (DEFAULT_TEMPLATES[i].id === id){
+      var t = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES[i]));
+      S.templates.push(t);
+      return t;
+    }
+  }
+  return null;
+}
+function openProgram(){
+  if (!UI.progSel){
+    var cur = S.program, p0 = cur ? programById(cur.id) : null, base = p0 || PROGRAMS[0];
+    UI.progSel = {
+      id: base.id,
+      days: (cur && cur.days && cur.days.length) ? cur.days.slice() : (PROG_DEFAULT_DAYS[base.days] || [0,2,4]).slice(),
+      weeks: (cur && cur.weeks) || 4
+    };
+  }
+  var sel = UI.progSel;
+  var list = PROGRAMS.map(function(p){
+    return '<div class="exrow' + (p.id === sel.id ? ' added' : '') + '" role="button" tabindex="0" data-act="prog-pick" data-id="' + p.id + '">' +
+      '<span style="font-size:22px;flex:0 0 auto">' + p.emoji + '</span>' +
+      '<div class="exinfo"><b>' + esc(p.name) + '</b><span>' + esc(p.desc) + '</span></div>' +
+      '<span class="exadd">' + (p.id === sel.id ? '✓' : '›') + '</span></div>';
+  }).join('');
+  var dayChips = DOWS.map(function(d, i){
+    return '<button class="daychip' + (sel.days.indexOf(i) !== -1 ? ' on' : '') + '" data-act="prog-day" data-i="' + i + '">' + d + '</button>';
+  }).join('');
+  var weekChips = [2,4,8].map(function(w){
+    return '<button class="exchip' + (sel.weeks === w ? ' on' : '') + '" data-act="prog-weeks" data-w="' + w + '">' + w + ' ' + plural(w,'неделя','недели','недель') + '</button>';
+  }).join('');
+  openSheet(
+    '<h2 style="margin-bottom:4px">📅 Программа тренировок</h2>' +
+    '<p class="muted" style="margin:0 0 10px;font-weight:700">Выбери схему — разложу трени по календарю. Занятые дни не трону, веса подставлю из твоего прогресса.</p>' +
+    '<div class="exlist" style="max-height:32dvh">' + list + '</div>' +
+    '<label class="fld">Дни недели</label><div class="dayrow">' + dayChips + '</div>' +
+    '<label class="fld">На сколько вперёд</label><div class="exchips">' + weekChips + '</div>' +
+    '<button class="btn mint wide" style="margin-top:14px" data-act="prog-apply">Составить план 🗓</button>' +
+    (S.program ? '<button class="btn ghost wide small" style="margin-top:10px" data-act="prog-clear">Забыть программу</button>' : '')
   );
 }
 
@@ -1352,26 +1728,92 @@ function customExercises(){
 function applyLastWeights(inst){
   (inst.ex||[]).forEach(function(e){
     if (e.unit === 'мин') return;
-    var lp = lastExerciseParams(e.n);
-    if (lp.src === 'last' && lp.w > 0) e.w = lp.w;
+    var pp = plannedParams(e.n);
+    if ((pp.src === 'last' || pp.src === 'next') && pp.w > 0) e.w = pp.w;
+    if (pp.src === 'next' && pp.prevReps != null) e.reps = pp.reps;
   });
   return inst;
 }
-function paramHint(name){
+/* ---------- умная прогрессия («Капи-тренер») ----------
+   Если в прошлый раз закрыл ВСЕ подходы — пора добавить нагрузку.
+   Крупные базовые движения растут по 5 кг, остальное по 2.5 кг,
+   упражнения с весом тела — по одному повтору. */
+var BIG_LIFTS = /присед|станов|жим ногами|румын|тяга штанги|гакк/i;
+function progStep(name, w){
+  if (!(w > 0)) return 0;
+  return BIG_LIFTS.test(name) ? 5 : 2.5;
+}
+/* что предложить в следующий раз; null — если рано (упражнение не закрыто полностью) */
+function suggestNext(name){
+  var dw = doneWorkouts();
+  for (var i=0; i<dw.length; i++){
+    var arr = dw[i].w.ex || [];
+    for (var j=0; j<arr.length; j++){
+      var e = arr[j];
+      if (e.n !== name) continue;
+      var total = e.sets | 0, done = 0;
+      (e.done||[]).forEach(function(x){ if (x) done++; });
+      if (!done) continue;              /* не выполнял — смотрим дальше в прошлое */
+      if (e.unit === 'мин') return null;
+      if (done < total) return null;    /* закрыл не всё — вес не поднимаем */
+      if (e.w > 0){
+        var st = progStep(name, e.w);
+        return {kind:'weight', w: Math.round((e.w + st) * 10) / 10, prevW: e.w, reps: e.reps, bump: st};
+      }
+      return {kind:'reps', w:0, reps: e.reps + 1, prevReps: e.reps, bump: 1};
+    }
+  }
+  return null;
+}
+/* параметры, которые реально подставляем: память прошлой трени + прогрессия (если включена) */
+function plannedParams(name){
   var lp = lastExerciseParams(name);
-  var body = lp.unit === 'мин'
-    ? lp.sets + '×' + lp.reps + ' мин'
-    : lp.sets + '×' + lp.reps + (lp.w > 0 ? ' · ' + fmtKg(lp.w) + ' кг' : '');
-  return {text:(lp.src === 'last' ? 'прошлый раз: ' + body : body), fromLast:(lp.src === 'last')};
+  if (lp.src !== 'last' || S.profile.autoProgress === false) return lp;
+  var sg = suggestNext(name);
+  if (!sg) return lp;
+  if (sg.kind === 'weight') return {sets:lp.sets, reps:lp.reps, w:sg.w, unit:lp.unit, src:'next', prevW:sg.prevW, bump:sg.bump};
+  return {sets:lp.sets, reps:sg.reps, w:lp.w, unit:lp.unit, src:'next', prevReps:sg.prevReps, bump:1};
+}
+/* Программа раскладывает трени на недели вперёд, и веса в них «замерзают».
+   После каждой трени подтягиваем вес в БУДУЩИХ запланированных днях —
+   только по тем упражнениям, которые сейчас делали, чтобы не затирать ручные правки. */
+function refreshPlannedWeights(names){
+  if (S.profile.autoProgress === false) return 0;
+  var tk = todayKey(), changed = 0;
+  for (var k in S.plans){
+    var p = S.plans[k];
+    if (!p || k <= tk || p.status !== 'planned') continue;
+    (p.ex || []).forEach(function(e){
+      if (e.unit === 'мин') return;
+      if (names && names.indexOf(e.n) === -1) return;
+      var pp = plannedParams(e.n);
+      if (pp.w > 0 && pp.w !== e.w){ e.w = pp.w; changed++; }
+    });
+  }
+  return changed;
+}
+function paramHint(name){
+  var pp = plannedParams(name);
+  if (pp.src === 'next'){
+    var txt = pp.bump && pp.prevW != null
+      ? '🚀 ' + fmtKg(pp.prevW) + ' → ' + fmtKg(pp.w) + ' кг'
+      : '🚀 ' + pp.prevReps + ' → ' + pp.reps + ' повт';
+    return {text: txt, fromLast: true, isNext: true};
+  }
+  var body = pp.unit === 'мин'
+    ? pp.sets + '×' + pp.reps + ' мин'
+    : pp.sets + '×' + pp.reps + (pp.w > 0 ? ' · ' + fmtKg(pp.w) + ' кг' : '');
+  return {text:(pp.src === 'last' ? 'прошлый раз: ' + body : body), fromLast:(pp.src === 'last'), isNext:false};
 }
 /* шторка выбора упражнений по группам мышц */
 function openExPicker(){
   var custom = customExercises();
-  var groups = EX_LIBRARY.map(function(g){ return {key:g.key, emoji:g.emoji, name:g.name}; });
-  if (custom.length) groups.push({key:'mine', emoji:'⭐', name:'Мои'});
+  var groups = EX_LIBRARY.map(function(g){ return {key:g.key, name:g.name}; });
+  if (custom.length) groups.push({key:'mine', name:'Мои'});
   if (!groups.some(function(g){ return g.key === UI.pickGroup; })) UI.pickGroup = groups[0].key;
   var chips = groups.map(function(g){
-    return '<button class="exchip' + (g.key === UI.pickGroup ? ' on' : '') + '" data-act="pick-group" data-g="' + g.key + '">' + g.emoji + ' ' + esc(g.name) + '</button>';
+    return '<button class="exchip' + (g.key === UI.pickGroup ? ' on' : '') + '" data-act="pick-group" data-g="' + g.key + '">' +
+      exIcon(g.key) + '<span>' + esc(g.name) + '</span></button>';
   }).join('');
   var names;
   if (UI.pickGroup === 'mine') names = custom;
@@ -1380,7 +1822,7 @@ function openExPicker(){
     var added = UI.draft && UI.draft.ex.some(function(x){ return x.n === nm; });
     var h = paramHint(nm);
     return '<div class="exrow' + (added ? ' added' : '') + '" role="button" tabindex="0" data-act="pick-ex" data-n="' + esc(nm) + '">' +
-      '<div class="exinfo"><b>' + esc(nm) + '</b><span' + (h.fromLast ? ' class="lasthint"' : '') + '>' + esc(h.text) + '</span></div>' +
+      '<div class="exinfo"><b>' + esc(nm) + '</b><span' + (h.isNext ? ' class="nexthint"' : (h.fromLast ? ' class="lasthint"' : '')) + '>' + esc(h.text) + '</span></div>' +
       '<span class="exadd">' + (added ? '✓' : '＋') + '</span></div>';
   }).join('') || '<p class="muted" style="font-weight:700;text-align:center;padding:10px">Пусто в этой группе</p>';
   openSheet(
@@ -1449,6 +1891,7 @@ function finishWorkout(){
   w.doneAt = Date.now();
   if (w.startedAt) w.durMin = Math.max(1, Math.round((w.doneAt - w.startedAt)/60000));
   save();
+  stopRest();
   $('#exec').classList.remove('on');
   UI.execDate = null;
 
@@ -1483,9 +1926,32 @@ function finishWorkout(){
   var ton = workoutTonnage(w), volDelta = null;
   if (prevSame){ var pt = workoutTonnage(prevSame); if (pt > 0 && ton > 0) volDelta = Math.round((ton/pt - 1)*100); }
 
+  /* советы Капи: что поднять в следующий раз (только по полностью закрытым упражнениям) */
+  var coach = [];
+  if (S.profile.autoProgress !== false){
+    (w.ex||[]).forEach(function(e){
+      if (e.unit === 'мин') return;
+      var tot = e.sets | 0, dn = 0;
+      (e.done||[]).forEach(function(x){ if (x) dn++; });
+      if (!tot || dn < tot) return;
+      if (e.w > 0){
+        var stp = progStep(e.n, e.w);
+        coach.push({n:e.n, from:fmtKg(e.w), to:fmtKg(Math.round((e.w + stp)*10)/10), unit:'кг'});
+      } else {
+        coach.push({n:e.n, from:e.reps, to:e.reps + 1, unit:'повт'});
+      }
+    });
+  }
+
+  /* доводим новую нагрузку до уже запланированных будущих треней */
+  if (coach.length){
+    refreshPlannedWeights(coach.map(function(c){ return c.n; }));
+    save();
+  }
+
   renderSummary({
     w:w, done:done, total:total, ton:ton, volDelta:volDelta,
-    prs:prList, xpLines:xpLines, quests:questBucket, achs:achBucket,
+    prs:prList, xpLines:xpLines, quests:questBucket, achs:achBucket, coach:coach,
     streak:st, leveledTo: lvlAfter > lvlBefore ? lvlAfter : 0
   });
 }
@@ -1510,6 +1976,14 @@ function renderSummary(s){
   var aHtml = s.achs.length
     ? '<div class="card"><div class="sumh">⭐ Новые ачивки</div>' + s.achs.map(function(a){ return '<div class="prbadge">' + a.emoji + ' ' + esc(a.name) + '</div>'; }).join('') + '</div>'
     : '';
+  var cHtml = (s.coach && s.coach.length)
+    ? '<div class="card"><div class="sumh">🚀 Капи советует на следующий раз</div>' +
+      '<p class="muted" style="font-weight:700;font-size:13px;margin:6px 0 8px">Все подходы закрыты — значит, пора добавить нагрузку. Подставлю сам.</p>' +
+      s.coach.map(function(c){
+        return '<div class="coachrow"><span class="cn">' + esc(c.n) + '</span>' +
+          '<span class="cv">' + esc(String(c.from)) + ' <b>→ ' + esc(String(c.to)) + '</b> ' + c.unit + '</span></div>';
+      }).join('') + '</div>'
+    : '';
   var lvlHtml = s.leveledTo ? '<div class="lvlup">🚀 Уровень ' + s.leveledTo + ' — ' + esc(rankOf(s.leveledTo)) + '!</div>' : '';
 
   $('#summary .inner').innerHTML =
@@ -1519,7 +1993,7 @@ function renderSummary(s){
     lvlHtml +
     '<div class="statgrid">' + tiles + '</div>' +
     '<div class="card" style="margin-top:14px"><div class="sumh">💎 Получено XP <b style="float:right;color:var(--mint)">+' + totalXp + '</b></div><div class="xplist">' + xpHtml + '</div></div>' +
-    prHtml + qHtml + aHtml +
+    prHtml + cHtml + qHtml + aHtml +
     '<button class="btn coral wide" data-act="summary-close">Готово 💪</button>';
   $('#summary').classList.add('on');
   window.scrollTo(0,0);
@@ -1752,17 +2226,35 @@ function renderProgress(){
 
     '<div class="card tilt-r"><h2>⭐ Ачивки</h2><div class="achgrid">' + achHtml + '</div></div>' +
 
+    '<div class="card tilt-l"><h2>🛟 Сохранность данных</h2>' +
+    '<div class="safelist">' +
+      '<div class="saferow"><span>' + (memoryOnly ? '🔴' : '🟢') + ' Основное хранилище</span><b>' + (memoryOnly ? 'недоступно' : 'работает') + '</b></div>' +
+      '<div class="saferow"><span>' + (storagePersistent ? '🛡' : '⏳') + ' Защита от очистки</span><b>' + (storagePersistent ? 'включена' : 'обычная') + '</b></div>' +
+      '<div class="saferow"><span>' + (idbOK ? '📦' : '⚪️') + ' Резервных копий</span><b>' + (idbOK ? snapCount : '—') + '</b></div>' +
+      '<div class="saferow"><span>💾 Последнее сохранение</span><b>' + fmtAgo(lastSaveAt) + '</b></div>' +
+    '</div>' +
+    '<div class="row" style="margin-top:12px;flex-wrap:wrap">' +
+    '<button class="btn sky small" style="flex:1" data-act="snaps-open">🛟 Восстановить</button>' +
+    '<button class="btn ghost small" style="flex:1" data-act="export">📤 Бэкап</button>' +
+    '<button class="btn ghost small" style="flex:1" data-act="import-open">📥 Импорт</button></div>' +
+    '<p class="muted" style="font-size:12px;font-weight:700;margin:10px 0 0">Данные хранятся на телефоне в двух местах сразу и копируются каждый день. Раз в месяц полезно скачать бэкап — тогда прогресс переживёт даже смену телефона.</p>' +
+    '</div>' +
+
     '<div class="card"><h2>🛠 Настройки</h2>' +
     '<label class="fld">Имя</label><input type="text" id="set-name" value="' + esc(S.profile.name) + '">' +
     '<label class="fld">Цель</label><select id="set-goal">' +
     Object.keys(GOALS).map(function(g){
       return '<option value="' + g + '"' + (S.profile.goal === g ? ' selected' : '') + '>' + GOALS[g].emoji + ' ' + GOALS[g].name + '</option>';
     }).join('') + '</select>' +
+    '<label class="fld">Отдых между подходами</label><select id="set-rest">' +
+    [0,60,90,120,180].map(function(v){
+      return '<option value="' + v + '"' + ((S.profile.restSec|0) === v ? ' selected' : '') + '>' + (v ? v + ' сек' : 'выключен') + '</option>';
+    }).join('') + '</select>' +
+    '<label class="fld">Умная прогрессия</label><select id="set-prog">' +
+    '<option value="1"' + (S.profile.autoProgress !== false ? ' selected' : '') + '>🚀 включена — Капи сам поднимает вес</option>' +
+    '<option value="0"' + (S.profile.autoProgress === false ? ' selected' : '') + '>выключена — как в прошлый раз</option>' +
+    '</select>' +
     '<button class="btn mint wide small" style="margin-top:12px" data-act="settings-save">Сохранить</button>' +
-    '<hr class="dash">' +
-    '<div class="row" style="flex-wrap:wrap">' +
-    '<button class="btn ghost small" style="flex:1" data-act="export">📤 Экспорт</button>' +
-    '<button class="btn ghost small" style="flex:1" data-act="import-open">📥 Импорт</button></div>' +
     '<button class="btn danger wide small" style="margin-top:10px" data-act="reset-ask">Сбросить все данные</button>' +
     '<hr class="dash">' +
     '<p class="muted" style="font-size:12px;font-weight:700;margin:0">📱 Чтобы «Треня» жила на домашнем экране iPhone: открой эту страницу в Safari → кнопка «Поделиться» → «На экран “Домой”».</p>' +
@@ -1975,6 +2467,7 @@ function applyImport(text){
   }
   var fresh = freshState();
   for (var k in fresh){ if (!(k in s)) s[k] = fresh[k]; }
+  for (var pk in fresh.profile){ if (!(pk in s.profile)) s.profile[pk] = fresh.profile[pk]; }
   S = s;
   if (S.profile.onboarded) checkQuests(null, true); /* тихо сверяем квесты недели, как при старте */
   save();
@@ -2070,6 +2563,72 @@ var ACTIONS = {
     renderTab();
     toast('🗓 Треня назначена!');
   },
+  /* программы */
+  'prog-open': function(){ UI.progSel = null; openProgram(); },
+  'prog-pick': function(d){
+    var p = programById(d.id);
+    if (!p) return;
+    UI.progSel = UI.progSel || {};
+    var same = UI.progSel.id === p.id;
+    UI.progSel.id = p.id;
+    /* дни по умолчанию подставляем только при СМЕНЕ программы и если пользователь их не правил */
+    if (!same && !UI.progSel.touched) UI.progSel.days = (PROG_DEFAULT_DAYS[p.days] || [0,2,4]).slice();
+    openProgram();
+  },
+  'prog-day': function(d){
+    if (!UI.progSel) return;
+    var i = +d.i, arr = UI.progSel.days, at = arr.indexOf(i);
+    if (at === -1) arr.push(i); else arr.splice(at, 1);
+    UI.progSel.touched = true;   /* дальше не перетираем выбор пользователя */
+    openProgram();
+  },
+  'prog-weeks': function(d){
+    if (!UI.progSel) return;
+    UI.progSel.weeks = +d.w || 4;
+    openProgram();
+  },
+  'prog-clear': function(){
+    S.program = null;
+    save(); closeSheet(); renderTab();
+    toast('Программа забыта — планируй вручную');
+  },
+  'prog-apply': function(){
+    var sel = UI.progSel;
+    if (!sel || !sel.id){ toast('Выбери программу'); return; }
+    var p = programById(sel.id);
+    if (!p) return;
+    var days = (sel.days || []).slice().sort(function(a,b){ return a-b; });
+    if (!days.length){ toast('Отметь хотя бы один день недели'); return; }
+    if (!S.templates.length){ toast('Сначала нужен хотя бы один шаблон'); return; }
+    var weeks = sel.weeks || 4, mon = mondayOf(new Date()), tk = todayKey();
+    /* горизонт считаем от СЕГОДНЯ, а не от понедельника — иначе в пятницу
+       «2 недели» превращались в неполные полторы */
+    var limit = dateKey(addDays(new Date(), weeks * 7));
+    var added = 0, kept = 0, replaced = 0, slot = 0;
+    for (var wI = 0; wI <= weeks; wI++){
+      for (var di = 0; di < days.length; di++){
+        var k = dateKey(addDays(mon, wI * 7 + days[di]));
+        var tplId = p.seq[slot % p.seq.length];
+        slot++;                              /* счётчик крутим всегда — ротация не сбивается */
+        if (k < tk || k > limit) continue;
+        var ex = S.plans[k];
+        if (ex && ex.status !== 'planned'){ kept++; continue; } /* начатое и выполненное — не трогаем */
+        var t = tplById(tplId) || restoreDefaultTemplate(tplId) || S.templates[0];
+        if (!t) continue;
+        if (ex) replaced++; else added++;
+        S.plans[k] = applyLastWeights(makeInstance(t));
+      }
+    }
+    added += replaced;
+    S.program = {id:p.id, days:days, weeks:weeks, at:Date.now()};
+    save(); closeSheet(); renderTab();
+    if (added){
+      toast('📅 План готов: ' + added + ' ' + plural(added,'треня','трени','треней'));
+      confetti();
+    } else {
+      toast(kept ? 'Эти дни уже отработаны 👌' : 'Нечего планировать — выбери дни впереди');
+    }
+  },
   'custom-new': function(d){
     UI.draft = {mode:'plan', date:d.date, name:'', emoji:'💪', ex:[]};
     UI.pickGroup = 'chest';
@@ -2090,9 +2649,10 @@ var ACTIONS = {
       UI.draft.ex.push(UI.draft._stash[d.n]);
       delete UI.draft._stash[d.n];
     } else {
-      var lp = lastExerciseParams(d.n);
+      var lp = plannedParams(d.n);
       UI.draft.ex.push({n:d.n, sets:lp.sets, reps:lp.reps, w:lp.w, unit:lp.unit});
-      if (lp.src === 'last') toast('📈 ' + d.n + ' — вес с прошлой трени');
+      if (lp.src === 'next') toast('🚀 ' + d.n + ' — Капи поднял нагрузку');
+      else if (lp.src === 'last') toast('📈 ' + d.n + ' — как в прошлый раз');
     }
     /* точечно: обновляем только тапнутую строку и счётчик — не перерисовываем шторку (скролл/ввод сохраняются) */
     var row = el && el.closest ? el.closest('.exrow') : null;
@@ -2106,7 +2666,7 @@ var ACTIONS = {
     var nm = ((inp && inp.value) || '').trim();
     if (!nm){ toast('Впиши название'); return; }
     if (UI.draft.ex.some(function(x){ return x.n === nm; })){ toast('Уже добавлено'); return; }
-    var lp = lastExerciseParams(nm);
+    var lp = plannedParams(nm);
     UI.draft.ex.push({n:nm, sets:lp.sets, reps:lp.reps, w:lp.w, unit:lp.unit});
     if (inp) inp.value = '';
     toast('➕ ' + nm);
@@ -2219,7 +2779,7 @@ var ACTIONS = {
     renderExec();
   },
   'exec-open': function(d){ UI.execDate = d.date; renderExec(); },
-  'exec-close': function(){ $('#exec').classList.remove('on'); UI.execDate = null; renderTab(); },
+  'exec-close': function(){ stopRest(); $('#exec').classList.remove('on'); UI.execDate = null; renderTab(); },
   'set-toggle': function(d){
     var w = S.plans[UI.execDate];
     if (!w) return;
@@ -2229,7 +2789,18 @@ var ACTIONS = {
     ex.done[+d.si] = !ex.done[+d.si];
     save();
     renderExec();
+    /* отметил подход → запускаем отдых (для упражнений на время таймер не нужен) */
+    if (ex.done[+d.si] && ex.unit !== 'мин') startRest(S.profile.restSec | 0);
+    else if (!ex.done[+d.si]) stopRest();
   },
+  'rest-plus': function(){
+    if (!restEndsAt) return;
+    restEndsAt += 30000; restTotal += 30;
+    var el = $('#resttimer'); if (el) el.classList.remove('done');
+    if (!restIv) restIv = setInterval(tickRest, 250);
+    tickRest();
+  },
+  'rest-skip': function(){ stopRest(); },
   'exec-finish': function(){
     var w = S.plans[UI.execDate];
     if (!w) return;
@@ -2299,9 +2870,59 @@ var ACTIONS = {
   'settings-save': function(){
     S.profile.name = ($('#set-name').value || '').trim().slice(0, 24);
     S.profile.goal = $('#set-goal').value;
+    var r = $('#set-rest');
+    if (r) S.profile.restSec = Math.max(0, Math.min(600, parseInt(r.value, 10) || 0));
+    var pg = $('#set-prog');
+    if (pg) S.profile.autoProgress = pg.value === '1';
     save();
     toast('✅ Сохранено');
     renderProgress();
+  },
+  /* резервные копии */
+  'snaps-open': function(){
+    openSheet('<h2 style="margin-bottom:8px">🛟 Резервные копии</h2>' +
+      '<p class="muted" style="font-weight:700;margin:0 0 10px">Загружаю список…</p>');
+    idbGet('snapshots').then(function(list){
+      list = Array.isArray(list) ? list : [];
+      var rows = list.slice().reverse().map(function(sn, i){
+        var idx = list.length - 1 - i, sz = Math.round((sn.json||'').length/1024);
+        var info = '';
+        try{
+          var o = JSON.parse(sn.json), wk = 0;
+          for (var k in o.plans){ if (o.plans[k] && o.plans[k].status === 'done') wk++; }
+          info = wk + ' ' + plural(wk,'треня','трени','треней') + ' · ' + (o.xp||0) + ' XP';
+        }catch(e){ info = sz + ' КБ'; }
+        return '<div class="exrow" role="button" tabindex="0" data-act="snap-restore-ask" data-i="' + idx + '">' +
+          '<div class="exinfo"><b>' + fmtD(sn.d) + '</b><span>' + esc(info) + '</span></div>' +
+          '<span class="exadd">↺</span></div>';
+      }).join('');
+      openSheet('<h2 style="margin-bottom:4px">🛟 Резервные копии</h2>' +
+        '<p class="muted" style="font-weight:700;margin:0 0 12px">Копия создаётся автоматически раз в день. Выбери, к какому дню откатиться.</p>' +
+        (rows ? '<div class="exlist">' + rows + '</div>'
+              : '<p class="muted" style="font-weight:700;text-align:center;padding:14px">Копий пока нет — они появятся после пары дней использования 🌱</p>') +
+        '<button class="btn ghost wide small" style="margin-top:12px" data-act="sheet-close">Закрыть</button>');
+    });
+  },
+  'snap-restore-ask': function(d){
+    confirmSheet('Откатиться к этой копии? Текущие данные будут заменены.', 'Восстановить', 'snap-restore', {i:d.i});
+  },
+  'snap-restore': function(d){
+    idbGet('snapshots').then(function(list){
+      list = Array.isArray(list) ? list : [];
+      var sn = list[+d.i];
+      if (!sn){ toast('⚠️ Копия не найдена'); return; }
+      var s;
+      try{ s = JSON.parse(sn.json); }catch(e){ toast('⚠️ Копия повреждена'); return; }
+      if (!s || s.schemaVersion !== 1 || !s.profile){ toast('⚠️ Копия повреждена'); return; }
+      var f = freshState();
+      for (var k in f){ if (!(k in s)) s[k] = f[k]; }
+      for (var pk in f.profile){ if (!(pk in s.profile)) s.profile[pk] = f.profile[pk]; }
+      S = s;
+      save(); closeSheet();
+      renderOnb(); switchTab('today');
+      toast('🛟 Восстановлено на ' + fmtD(sn.d));
+      confetti();
+    });
   },
   'export': function(){ doExport(); },
   'import-open': function(){ openImport(); },
@@ -2327,6 +2948,13 @@ var ACTIONS = {
   },
   'reset-do': function(){
     S = freshState();
+    /* «сбросить всё» значит всё: чистим и зеркало, и резервные копии,
+       иначе данные можно было бы вернуть вопреки решению пользователя */
+    pendingJson = null;
+    if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+    idbPut('snapshots', []);
+    idbPut('state', null);
+    snapCount = 0;
     save();
     closeSheet();
     UI.obStep = 0; UI.obGoal = null;
@@ -2405,11 +3033,13 @@ $('#overlay').addEventListener('click', function(e){
    СТАРТ
    ================================================================ */
 bootStorage();
-S = loadState() || freshState();
+var loaded = loadState();
+S = loaded || freshState();
 if (S.profile.onboarded) checkQuests(null, true); /* тихо начисляем уже выполненные квесты недели */
 renderTabbar();
 renderOnb();
 switchTab('today');
+bootRestore(!!loaded); /* асинхронно: поднимет данные из IndexedDB, если localStorage пуст или повреждён */
 </script>
 
 </body>
