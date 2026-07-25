@@ -719,7 +719,9 @@ var UI = {
 function freshState(){
   return {
     schemaVersion:1,
-    profile:{name:'', goal:'tone', startWeight:null, onboarded:false, restSec:90, autoProgress:true},
+    /* autoProgress:false — по умолчанию подставляем ТОЧНЫЕ данные прошлой трени.
+       progV2 — метка, что дефолт уже применён к существующему профилю. */
+    profile:{name:'', goal:'tone', startWeight:null, onboarded:false, restSec:90, autoProgress:false, progV2:true},
     xp:0,
     habits: JSON.parse(JSON.stringify(DEFAULT_HABITS)),
     habitLog:{},      /* {date:[habitId]} */
@@ -746,7 +748,11 @@ function loadState(){
         /* мягкая миграция: добавляем поля, появившиеся в новых версиях, не трогая данные */
         var f = freshState();
         for (var mk in f){ if (!(mk in s)) s[mk] = f[mk]; }
+        /* метку проверяем ДО дозаполнения — иначе оно само её проставит и переход не сработает */
+        var needProgV2 = !!(s.profile && !('progV2' in s.profile));
         for (var pk in f.profile){ if (s.profile && !(pk in s.profile)) s.profile[pk] = f.profile[pk]; }
+        /* разовый переход: теперь по умолчанию подставляются точные данные прошлой трени */
+        if (needProgV2){ s.profile.autoProgress = false; s.profile.progV2 = true; }
         return s;
       }
     }
@@ -1695,15 +1701,23 @@ function libEx(name){
   return null;
 }
 /* параметры упражнения из ПОСЛЕДНЕЙ трени (память прогресса) → шаблона → каталога → дефолта */
-function lastExerciseParams(name){
+/* scope — имя трени. Если задано, сперва ищем этот же тип трени: у «Груди» и
+   «Фулбоди» жим лёжа идёт по разным схемам, и смешивать их нельзя. */
+function lastExerciseParams(name, scope){
   var dw = doneWorkouts(); /* от новых к старым */
-  for (var i=0; i<dw.length; i++){
-    var arr = dw[i].w.ex || [];
-    for (var j=0; j<arr.length; j++){
-      if (arr[j].n === name){
-        var e = arr[j], anyDone = false;
-        (e.done||[]).forEach(function(x){ if (x) anyDone = true; });
-        if (anyDone) return {sets:e.sets, reps:e.reps, w:e.w||0, unit:e.unit||'повт', src:'last', d:dw[i].d};
+  var passes = scope ? [scope, null] : [null];
+  for (var pI=0; pI<passes.length; pI++){
+    var only = passes[pI];
+    for (var i=0; i<dw.length; i++){
+      if (only && dw[i].w.name !== only) continue;
+      var arr = dw[i].w.ex || [];
+      for (var j=0; j<arr.length; j++){
+        if (arr[j].n === name){
+          var e = arr[j], anyDone = false;
+          (e.done||[]).forEach(function(x){ if (x) anyDone = true; });
+          if (anyDone) return {sets:e.sets, reps:e.reps, w:e.w||0, unit:e.unit||'повт',
+                               src:'last', d:dw[i].d, scoped: !!only};
+        }
       }
     }
   }
@@ -1725,15 +1739,30 @@ function customExercises(){
   return out;
 }
 /* на назначенном шаблоне подставляем ВЕС из последней трени (прогресс), схему подходов оставляем */
-function applyLastWeights(inst){
+/* Переносим в новую треню ВСЕ параметры упражнения с прошлого раза:
+   подходы, повторы и вес. Раньше подтягивался только вес, а подходы/повторы
+   оставались шаблонными — из-за этого прогресс терялся. */
+function applyLastParams(inst){
   (inst.ex||[]).forEach(function(e){
-    if (e.unit === 'мин') return;
-    var pp = plannedParams(e.n);
-    if ((pp.src === 'last' || pp.src === 'next') && pp.w > 0) e.w = pp.w;
-    if (pp.src === 'next' && pp.prevReps != null) e.reps = pp.reps;
+    var pp = plannedParams(e.n, inst.name);   /* сперва — история этой же трени */
+    if (pp.src !== 'last' && pp.src !== 'next') return;  /* нет истории — оставляем как в шаблоне */
+    if (pp.unit && pp.unit !== e.unit) return;           /* режим сменился (мин↔повт) — не трогаем */
+    /* Схему (подходы×повторы) берём только из ЭТОГО же типа трени: в «Груди»
+       жим 4×8, а в «Фулбоди» 3×10 — смешивать нельзя. Вес переносим всегда:
+       он про тебя, а не про день недели. */
+    if (pp.scoped){
+      if (pp.sets > 0 && pp.sets !== e.sets){
+        e.sets = pp.sets;
+        e.done = Array.apply(null, Array(e.sets)).map(function(){ return false; });
+      }
+      if (pp.reps > 0) e.reps = pp.reps;
+    }
+    if (e.unit !== 'мин' && pp.w >= 0) e.w = pp.w;
   });
   return inst;
 }
+/* старое имя оставлено, чтобы ничего не сломалось при обновлении */
+var applyLastWeights = applyLastParams;
 /* ---------- умная прогрессия («Капи-тренер») ----------
    Если в прошлый раз закрыл ВСЕ подходы — пора добавить нагрузку.
    Крупные базовые движения растут по 5 кг, остальное по 2.5 кг,
@@ -1766,32 +1795,46 @@ function suggestNext(name){
   return null;
 }
 /* параметры, которые реально подставляем: память прошлой трени + прогрессия (если включена) */
-function plannedParams(name){
-  var lp = lastExerciseParams(name);
+function plannedParams(name, scope){
+  var lp = lastExerciseParams(name, scope);
   if (lp.src !== 'last' || S.profile.autoProgress === false) return lp;
   var sg = suggestNext(name);
   if (!sg) return lp;
-  if (sg.kind === 'weight') return {sets:lp.sets, reps:lp.reps, w:sg.w, unit:lp.unit, src:'next', prevW:sg.prevW, bump:sg.bump};
-  return {sets:lp.sets, reps:sg.reps, w:lp.w, unit:lp.unit, src:'next', prevReps:sg.prevReps, bump:1};
+  if (sg.kind === 'weight') return {sets:lp.sets, reps:lp.reps, w:sg.w, unit:lp.unit, src:'next', prevW:sg.prevW, bump:sg.bump, scoped:lp.scoped};
+  return {sets:lp.sets, reps:sg.reps, w:lp.w, unit:lp.unit, src:'next', prevReps:sg.prevReps, bump:1, scoped:lp.scoped};
 }
 /* Программа раскладывает трени на недели вперёд, и веса в них «замерзают».
    После каждой трени подтягиваем вес в БУДУЩИХ запланированных днях —
    только по тем упражнениям, которые сейчас делали, чтобы не затирать ручные правки. */
-function refreshPlannedWeights(names){
-  if (S.profile.autoProgress === false) return 0;
+/* Подтягиваем в БУДУЩИЕ запланированные дни параметры только что выполненных
+   упражнений — чтобы разложенная программой треня не осталась со старыми числами.
+   Трогаем только те упражнения, которые сейчас делали: ручные правки не затираем. */
+function refreshPlannedParams(names){
   var tk = todayKey(), changed = 0;
   for (var k in S.plans){
     var p = S.plans[k];
     if (!p || k <= tk || p.status !== 'planned') continue;
+    if (p.manual) continue;            /* треню собирал/правил сам — не лезем */
+    var scope = p.name;
     (p.ex || []).forEach(function(e){
-      if (e.unit === 'мин') return;
       if (names && names.indexOf(e.n) === -1) return;
-      var pp = plannedParams(e.n);
-      if (pp.w > 0 && pp.w !== e.w){ e.w = pp.w; changed++; }
+      var pp = plannedParams(e.n, scope);
+      if (pp.src !== 'last' && pp.src !== 'next') return;
+      if (pp.unit && pp.unit !== e.unit) return;
+      if (pp.scoped){                       /* схему меняем только по своему же типу трени */
+        if (pp.sets > 0 && pp.sets !== e.sets){
+          e.sets = pp.sets;
+          e.done = Array.apply(null, Array(e.sets)).map(function(){ return false; });
+          changed++;
+        }
+        if (pp.reps > 0 && pp.reps !== e.reps){ e.reps = pp.reps; changed++; }
+      }
+      if (e.unit !== 'мин' && pp.w >= 0 && pp.w !== e.w){ e.w = pp.w; changed++; }
     });
   }
   return changed;
 }
+var refreshPlannedWeights = refreshPlannedParams;
 function paramHint(name){
   var pp = plannedParams(name);
   if (pp.src === 'next'){
@@ -1928,26 +1971,28 @@ function finishWorkout(){
 
   /* советы Капи: что поднять в следующий раз (только по полностью закрытым упражнениям) */
   var coach = [];
-  if (S.profile.autoProgress !== false){
-    (w.ex||[]).forEach(function(e){
-      if (e.unit === 'мин') return;
-      var tot = e.sets | 0, dn = 0;
-      (e.done||[]).forEach(function(x){ if (x) dn++; });
-      if (!tot || dn < tot) return;
-      if (e.w > 0){
-        var stp = progStep(e.n, e.w);
-        coach.push({n:e.n, from:fmtKg(e.w), to:fmtKg(Math.round((e.w + stp)*10)/10), unit:'кг'});
-      } else {
-        coach.push({n:e.n, from:e.reps, to:e.reps + 1, unit:'повт'});
-      }
-    });
-  }
+  (w.ex||[]).forEach(function(e){
+    if (e.unit === 'мин') return;
+    var tot = e.sets | 0, dn = 0;
+    (e.done||[]).forEach(function(x){ if (x) dn++; });
+    if (!tot || dn < tot) return;
+    if (e.w > 0){
+      var stp = progStep(e.n, e.w);
+      coach.push({n:e.n, from:fmtKg(e.w), to:fmtKg(Math.round((e.w + stp)*10)/10), unit:'кг'});
+    } else {
+      coach.push({n:e.n, from:e.reps, to:e.reps + 1, unit:'повт'});
+    }
+  });
 
-  /* доводим новую нагрузку до уже запланированных будущих треней */
-  if (coach.length){
-    refreshPlannedWeights(coach.map(function(c){ return c.n; }));
-    save();
-  }
+  /* доводим свежие параметры до уже запланированных будущих треней —
+     по всем упражнениям, которые сегодня реально делали */
+  var performed = [];
+  (w.ex || []).forEach(function(e){
+    var any = false;
+    (e.done || []).forEach(function(x){ if (x) any = true; });
+    if (any) performed.push(e.n);
+  });
+  if (performed.length && refreshPlannedParams(performed)) save();
 
   renderSummary({
     w:w, done:done, total:total, ton:ton, volDelta:volDelta,
@@ -1978,7 +2023,10 @@ function renderSummary(s){
     : '';
   var cHtml = (s.coach && s.coach.length)
     ? '<div class="card"><div class="sumh">🚀 Капи советует на следующий раз</div>' +
-      '<p class="muted" style="font-weight:700;font-size:13px;margin:6px 0 8px">Все подходы закрыты — значит, пора добавить нагрузку. Подставлю сам.</p>' +
+      '<p class="muted" style="font-weight:700;font-size:13px;margin:6px 0 8px">Все подходы закрыты — можно добавить нагрузку.' +
+      (S.profile.autoProgress === false
+        ? ' В план ставлю как сегодня; чтобы поднимал сам — включи «Умную прогрессию» в настройках.'
+        : ' Подставлю сам.') + '</p>' +
       s.coach.map(function(c){
         return '<div class="coachrow"><span class="cn">' + esc(c.n) + '</span>' +
           '<span class="cv">' + esc(String(c.from)) + ' <b>→ ' + esc(String(c.to)) + '</b> ' + c.unit + '</span></div>';
@@ -2250,9 +2298,9 @@ function renderProgress(){
     [0,60,90,120,180].map(function(v){
       return '<option value="' + v + '"' + ((S.profile.restSec|0) === v ? ' selected' : '') + '>' + (v ? v + ' сек' : 'выключен') + '</option>';
     }).join('') + '</select>' +
-    '<label class="fld">Умная прогрессия</label><select id="set-prog">' +
-    '<option value="1"' + (S.profile.autoProgress !== false ? ' selected' : '') + '>🚀 включена — Капи сам поднимает вес</option>' +
-    '<option value="0"' + (S.profile.autoProgress === false ? ' selected' : '') + '>выключена — как в прошлый раз</option>' +
+    '<label class="fld">Что подставлять в новую треню</label><select id="set-prog">' +
+    '<option value="0"' + (S.profile.autoProgress === false ? ' selected' : '') + '>📋 как в прошлый раз — подходы, повторы, вес</option>' +
+    '<option value="1"' + (S.profile.autoProgress !== false ? ' selected' : '') + '>🚀 с прибавкой — Капи сам поднимает вес</option>' +
     '</select>' +
     '<button class="btn mint wide small" style="margin-top:12px" data-act="settings-save">Сохранить</button>' +
     '<button class="btn danger wide small" style="margin-top:10px" data-act="reset-ask">Сбросить все данные</button>' +
@@ -2557,7 +2605,7 @@ var ACTIONS = {
     var t = null;
     S.templates.forEach(function(x){ if (x.id === d.id) t = x; });
     if (!t) return;
-    S.plans[d.date] = applyLastWeights(makeInstance(t)); /* веса — из последней трени (прогресс) */
+    S.plans[d.date] = applyLastParams(makeInstance(t)); /* подходы, повторы и вес — с прошлой трени */
     save(); closeSheet();
     UI.selDate = d.date;
     renderTab();
@@ -2616,7 +2664,7 @@ var ACTIONS = {
         var t = tplById(tplId) || restoreDefaultTemplate(tplId) || S.templates[0];
         if (!t) continue;
         if (ex) replaced++; else added++;
-        S.plans[k] = applyLastWeights(makeInstance(t));
+        S.plans[k] = applyLastParams(makeInstance(t));
       }
     }
     added += replaced;
@@ -2764,6 +2812,7 @@ var ACTIONS = {
           }
         });
       }
+      inst.manual = true;   /* собрано руками — автоподстановка эту треню не трогает */
       S.plans[d.date] = inst;
       toast('🗓 Треня сохранена');
     }
